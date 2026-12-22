@@ -18,11 +18,16 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -62,6 +67,9 @@ jobs:
 
       - run: bun run typecheck
 
+      # npm verifies the repository URL when publishing with provenance.
+      - run: npm pkg set repository.type=git repository.url=git+https://github.com/RedEagleStudios/mc-test.git
+
       - run: bun pm pack
 
       - name: Create release with tarball
@@ -71,6 +79,4 @@ jobs:
           gh release create "${{ steps.bump.outputs.tag }}" *.tgz --generate-notes --title "v${{ steps.bump.outputs.version }}"
 
       - name: Publish to npm
-        run: bun publish --access public
-        env:
-          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish *.tgz --access public --provenance
